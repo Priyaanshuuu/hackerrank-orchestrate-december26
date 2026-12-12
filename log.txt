@@ -1,0 +1,217 @@
+## [2026-12-12T20:13:44+05:30] SESSION START
+
+tool=opencode
+model=Auto (provider: weave, model id: auto)
+Repo Root: C:/Users/Priyanshu Sinha/Desktop/hackerrank-orchestrate-december26
+Branch: main
+Worktree: main (no linked worktree)
+Parent Agent: none
+
+## [2026-12-12T20:21:13+05:30] Repository survey and challenge framing
+
+User Prompt:
+"analyse the whole folder"
+
+Agent Response Summary:
+Read every documentation file (problem_statement.md, README.md, SUBMISSION.md, AGENTS.md,
+agent_trace_instructions.md), inspected the code/ stubs, listed the dataset/, and queried all seven
+SQLite databases to establish the schema and row counts. Reported that code/ contains only empty
+stubs, that no output.csv or log.txt exists, that the repo has no .gitignore, and that the task is
+a batch allocation engine producing 500 rows in output.csv with eight columns.
+
+Actions:
+- read problem_statement.md, README.md, SUBMISSION.md, AGENTS.md, agent_trace_instructions.md
+- read code/main.py, code/evaluation/{main.py,evaluation.md,usage_report.md} (all 0 bytes)
+- read dataset/output_json.md, dataset/campaign_briefs/starbucks.md, dataset/campaign_briefs/att.md
+- wrote and ran temporary inspection scripts (_inspect.py .. _inspect7.py) at the repo root to dump
+  schemas, row counts, distributions; deleted them afterwards with Remove-Item so the repo was
+  left clean
+- confirmed: 500 scored requests across 30 campaigns; 7 SQLite DBs; 37 sample requests with
+  worked plans in sample_output.csv
+
+Context:
+tool=opencode
+model=Auto (provider: weave, model id: auto)
+Branch main, no worktree, no parent agent. Session is a research/planning session; no
+implementation written yet.
+
+## [2026-12-12T20:21:13+05:30] Language choice discussion
+
+User Prompt:
+"do i need to code in python only?"
+
+Agent Response Summary:
+Confirmed Python is not required by the challenge (README.md says "Use the Python starter files or
+another language"), and recommended Python anyway because sqlite3/csv/json are stdlib, the starter
+is Python, and multimodal tooling is easiest in Python. Tabulated the constraints that are actually
+language-independent.
+
+Actions:
+- quoted README.md Quick Start wording on language choice
+- listed language-independent constraints: output.csv location and header, 500 rows, UTF-8/LF,
+  compact single-line JSON, packaging contents, reproducibility, prohibition on hand-editing
+
+Context:
+tool=opencode
+model=Auto (provider: weave, model id: auto)
+Decision recorded: Python only, no TypeScript, no FastAPI.
+
+## [2026-12-12T20:21:13+05:30] Deep research and architecture recommendation
+
+User Prompt:
+"# Deep Research: Marketing Decision-Making Agent ... I want you to thoroughly research this
+repository and help me design the best possible solution for this challenge ... Do not start
+implementing anything yet ... prepare a detailed implementation strategy."
+
+Agent Response Summary:
+Ran an extensive read-only investigation of the dataset (temporary probe scripts written under
+C:/Users/Priyanshu Sinha/.opencode/plan/ only, so no repository files were modified). Verified:
+500 cases but only 329 distinct questions with 171 duplicated pairs; 344 cases have exactly one
+eligible scope; only 255 of 537 cases have any ad_limits row; 98 cases have a completed A/B test;
+43 cases have video-segment data; pending reports encode NULL numerator/count plus a future
+settles_on with the settled value published after the cutoff; all 14 peer ads appear in
+delivery_report with differently named metrics, which is the basis of the comparability trap; media
+gaps of 8 empty media_path, 3 referenced-but-missing files, 11 unreferenced files on disk.
+Validated the 37 worked samples: budget reconciliation holds 37/37, no ineligible scope ever
+appears in decision_metrics_json, allocations never exceed min(scope cap, ad limit cap).
+Recommended a deterministic-first hybrid architecture (Python computes, LLM interprets and
+explains) and explicitly rejected multi-agent orchestration and single-LLM-with-tools.
+Delivered a 14-section research report in chat and saved it as a plan file.
+
+Actions:
+- probed case_scopes, ad_limits, ads, delivery_report, outcome_reports, secondary_reports,
+  ab_tests, video_segment_metrics for distributions, join keys, and record shapes
+- reconstructed the full evidence graph for sample case_01 (Starbucks) including the pending
+  secondary-report_04/05 pair and the ab-test_01 arms
+- classified the 500 requests into 10 categories with difficulty ratings
+- compared four architectures on accuracy, reliability, cost, latency, complexity, scale, and
+  JSON validity
+- saved the plan to C:/Users/Priyanshu Sinha/.opencode/plan/marketing-agent-plan.md
+- queried available models: confirmed opencode/deepseek-v4.1-flash-free (text),
+  opencode/mimo-v2.6-flash-free (text fallback), and opencode/nemotron-3.5-super-vl-free
+  (vision) all list at $0 input/output
+
+Context:
+tool=opencode
+model=Auto (provider: weave, model id: auto)
+Decisions locked with the user: cheap text model for parse and rationale, separate vision model for
+creative rows; code/main.py entry point plus code/lib/ modules; no FastAPI; no multi-agent; no web
+research in the core workflow. Four open questions remain: ineligible scopes in decision metrics,
+peer-row comparison handling, README run-command flags, and whether Phase 0 creates .gitignore and
+log.txt.
+
+## [2026-12-12T20:21:13+05:30] Documentation split into docs/
+
+User Prompt:
+"built docs folder as of now and keep these things there in the seperate md files"
+
+Agent Response Summary:
+Created docs/ at the repository root and split the research report into 16 markdown files: a README
+index plus 00 through 14 covering locked decisions and open questions, problem understanding,
+repository audit, idea-vs-requirements, dataset architecture, request classification, architecture
+comparison, recommended architecture, agent workflow, tool design, model strategy, evaluation
+strategy, failure handling, implementation roadmap, and risks. Each file preserves the
+[verified]/[inference] marking convention and cites concrete dataset paths, schema names, and
+record IDs. No implementation code was written and no existing repository file was modified.
+
+Actions:
+- wrote docs/README.md (index and reading order)
+- wrote docs/00-decisions.md (D1-D7 locked decisions, Q1-Q4 open questions, A1-A5 assumptions)
+- wrote docs/01-problem-understanding.md
+- wrote docs/02-repository-audit.md (all files, schemas, brief budget table, peer ad table,
+  structural facts, golden-set properties)
+- wrote docs/03-idea-vs-requirements.md
+- wrote docs/04-dataset-architecture.md (join graph, case_01 walkthrough, data-source map,
+  cross-source rules)
+- wrote docs/05-request-classification.md (10 categories with examples and difficulty)
+- wrote docs/06-architecture-comparison.md (4 options scored)
+- wrote docs/07-recommended-architecture.md (module layout, DecisionSpec, CandidateSet,
+  validator gate, LLM integration, traces, determinism, cost control)
+- wrote docs/08-agent-workflow.md (14 steps plus a case_01 trace)
+- wrote docs/09-tool-design.md (tool signatures, pure functions, validator checks, test plan)
+- wrote docs/10-model-strategy.md (model roster, three LLM contracts, cost controls, offline
+  fallback)
+- wrote docs/11-evaluation-strategy.md (check families A-E, development stages, acceptance gate)
+- wrote docs/12-failure-handling.md (missing data, time boundaries, conflicts, LLM failures,
+  batch failures, invariants)
+- wrote docs/13-implementation-roadmap.md (phases 0-6, exit criteria, effort, dependencies)
+- wrote docs/14-risks-and-tradeoffs.md (38 risks with severity ranking and accepted trade-offs)
+- created this log.txt with the session-start entry and per-turn entries required by AGENTS.md
+
+Context:
+tool=opencode
+model=Auto (provider: weave, model id: auto)
+Branch main, no worktree, no parent agent. Repository state: docs/ added (16 markdown files),
+log.txt added, code/ still empty stubs, no output.csv, no .gitignore yet.
+
+## [2026-12-12T20:35:00+05:30] Independent review incorporated; docs corrected
+
+User Prompt:
+Pasted an independent review of the challenge and of the ChatGPT-derived design, with the
+instruction: "this is what cluade had suggested so make changes in the docs as per this".
+The review supplied its own verified measurements, a five-step baseline that reproduced 37/37
+sample allocations, a sensitivity analysis, a list of what both prior analyses missed (the time
+model, definition semantics, limits, output-contract traps, duplicates, disclosure rules), and a
+ledger-first recommended architecture.
+
+Agent Response Summary:
+Re-verified every load-bearing claim in the review against the dataset before rewriting. Wrote
+six temporary probe scripts to
+C:\Users\Priyanshu Sinha\AppData\Local\Temp\opencode\ (outside the repository) and deleted them
+afterwards; no dataset or repository file was modified while probing.
+
+Confirmed the review's measurements almost exactly: 53 cases with outcome rows dated after as_of;
+11 with secondary rows after as_of; 142 cases with a not-yet-effective limit and 74 with a
+not-yet-reported one; 61 cases holding a pending outcome, 31 of them still pending at the cutoff;
+12 with a pending secondary; 468 of 1194 client scopes ineligible; 115 cases where the budget
+exceeds the sum of every eligible cap; 96 scored cases touched by a comparison; 787 distinct
+sentences; 14 peer ads from 10 brands; 10 same-scope/same-ad/same-date delivery pairs; a special-rule
+union of 123 cases.
+
+Found and corrected a real error in my own docs: I had written that 14 comparisons have 3 arms.
+ab_tests has 210 rows but ALL 98 comparisons have exactly 2 arms; the extra rows come from 14
+comparisons whose arm spans multiple delivery rows. Also verified that all 10 duplicate-looking
+delivery pairs are arm_02 of a comparison, so they are A/B arm lines, not duplicates.
+
+Verified the review's missed items in detail: the ad_limits table holds 792 rows over only 424
+(scope,ad) pairs with 174 three-row revision ladders (provisional -> updated -> next window);
+522 outcome rows carry a measurement_definition that classifies the record (20 dashboard
+placeholders whose own text disowns the value, 60 review-open, 38 partial final day, 34
+planning-deck attributions spanning two delivery records, 44 signed supersedes, 129
+reconciliations); 167 (delivery,event) pairs have multiple snapshot revision rows that must be
+superseded rather than summed; 34 scored cases open with "The latest performance deck credits one
+creative", which is the planning-deck trap; case_25 confirms the exact boundary pass at 94.0%
+against a ">= 94" floor.
+
+Actions:
+- wrote and ran probe scripts probe_a..probe_f.py under
+  C:\Users\Priyanshu Sinha\AppData\Local\Temp\opencode\ and deleted them after use
+- verified and reconciled the review's measurements against the dataset
+- corrected the AB-arm miscount in docs/02-repository-audit.md
+- added the revision-ladder, supersede, definition-classification, and special-rule facts to
+  docs/02-repository-audit.md sections 2.4 and 2.7
+- created docs/15-time-and-definition-model.md (the five date fields, superseding snapshots,
+  measurement_definition semantics, the limit revision ladder, operator boundaries, null/0 contract)
+- created docs/16-special-rules.md (minimum-evidence, projection, net contribution, signed blocks,
+  reservations, peer refusal, the bespoke derived numbers, the rule application order)
+- created docs/17-baseline-and-sensitivity.md (the 37/37 baseline, sensitivity table, what it does
+  and does not prove)
+- created docs/18-build-brief.md (paste-ready brief plus the compact time plan)
+- rewrote the guiding principle and module layout in docs/07-recommended-architecture.md to
+  include the number-slot mechanism and the CaseContext ownership rule
+- added the mandatory preflight, the supersede and definition-classification steps, the operator
+  boundary, and the special-rule stage to docs/08-agent-workflow.md
+- re-anchored docs/13-implementation-roadmap.md to a "baseline first, prove 37/37" Phase 1 and
+  renamed Phase 2 to AskSpec plus the special rules
+- recorded the revised decisions and added Q5 and Q6 to docs/00-decisions.md
+- updated docs/README.md with the new index entries and a corrections table
+- appended this dated log entry in the AGENTS.md format
+
+Context:
+tool=opencode
+model=Auto (provider: weave, model id: auto)
+Branch main, no worktree, no parent agent. Key corrections recorded: AB arm count (98 x 2, not
+14 x 3); the ranking is proven by 37/37 so the special rules are the real gap; cutoff handling is
+the largest error source (121/500). Repository state: docs/ now has 19 files, log.txt updated,
+code/ still empty stubs, no output.csv, no .gitignore. Next step is Phase 0 and the baseline build
+via the brief in docs/18-build-brief.md.
