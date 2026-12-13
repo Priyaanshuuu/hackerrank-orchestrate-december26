@@ -44,10 +44,17 @@ root by running the solution, and include the two evaluation reports inside `cod
 
 | File | Rows | Notes |
 | --- | --- | --- |
-| `marketing_requests.csv` | 500 | Scored requests. Distinct `case_id` count = 500. |
-| `sample_marketing_requests.csv` | 37 | Development requests. **Zero overlap** with the scored set. |
+| `marketing_requests.csv` | 500 | Scored requests, `case_36` … `case_643`. Distinct `case_id` count = 500. |
+| `sample_marketing_requests.csv` | 37 | Development requests, `case_01` … `case_637`. **Zero overlap** with the scored set. |
 | `sample_output.csv` | 37 | Worked plans, matched by `case_id`. The golden set. |
 | `output.csv` | 0 | Blank template holding only the required header. |
+
+**Two disjoint request universes share one dataset.** `[verified]` The scored IDs and the sample IDs
+never collide, and both draw on the same `case_scopes`, `delivery_report`, `outcome_reports`,
+`secondary_reports`, `ad_limits`, `ab_tests` and `video_segment_metrics` tables. So a loader must be
+parameterised by which requests CSV it reads, and a case id from one universe is a `KeyError` in the
+other. The baseline development loop runs against the **sample** 37 (they hold the gold answers) and
+the submission runs against the **scored** 500.
 
 ### Briefs
 
@@ -297,7 +304,7 @@ for the comparability trap described in [`05-request-classification.md`](05-requ
 | **98 comparisons, all 2-arm, touching 96 scored cases**; **43 cases** have video-segment data. | Comparison and creative logic are needed, but not for every row. |
 | Every request `success_event` exists in `outcome_reports`; every `secondary_metric` exists in `secondary_reports`. | The metric names can be looked up directly — no fuzzy matching needed. |
 | `as_of -> decision_deadline` gap is 2, 3, or 4 days (98 / 290 / 112). | Deadlines matter **only** for test feasibility, never for evidence. |
-| **53** cases have outcome rows dated after `as_of`; **11** have secondary rows dated after it. **61** cases hold a pending outcome (**31** still pending at the cutoff); **12** hold a pending secondary. | The single largest source of error. One date-aware access path. See [`15-time-and-definition-model.md`](15-time-and-definition-model.md). |
+| **53** cases have outcome rows dated after `as_of`; **11** have secondary rows dated after it. **62** outcome rows carry `settles_on` across **61** cases, but only **31** cases are *still pending* at their own cutoff — the other 30 have a reconciled sibling row already in view. **12** cases hold a pending secondary. | The single largest source of error. One date-aware access path. See [`15-time-and-definition-model.md`](15-time-and-definition-model.md). |
 | **142** cases hold a limit not yet effective at `as_of`; **74** hold one not yet reported. **188** cases have more than one limit row in a scope. | Limits are revision ladders, not single facts. Take the latest `effective_on <= as_of`. |
 | **10 pairs of deliveries share scope + ad + date**, and **all 10 are `arm_02` of a comparison** with multiple delivery rows. | They are A/B arm lines, not duplicates. Pool them only per the arm rule. |
 | **468 of 1194 client scopes are ineligible.** | Eligibility is the first gate. |

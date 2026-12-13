@@ -272,3 +272,76 @@ Branch main, no worktree, no parent agent. Time at step start: 2026-12-13 11:09 
 Step 0 before starting Step 1 (evidence layer with CaseContext and the cutoff leak tests).
 Files added: .gitignore, code/lib/__init__.py, code/lib/config.py, code/main.py, code/requirements.txt,
 code/tests/__init__.py, code/tests/test_smoke.py.
+
+## [2026-12-13T11:35:00+05:30] Step 1 - evidence layer
+
+User Prompt:
+"nope we will do all the 16 steps so no compromise with delivery. Start the step 1"
+
+Agent Response Summary:
+Built the evidence layer: evidence.py is now the only module in the agent that opens SQLite, and
+CaseContext applies the as_of cutoff at read time so a future-dated record cannot reach a caller.
+Every fact is a frozen dataclass carrying source_id, status and the date it was observed. Rows dated
+after the cutoff are dropped and remembered only as ids, so tests can prove the exclusion.
+
+Two real findings surfaced while writing the tests.
+
+Finding 1, a design gap: the repository contains two disjoint request universes that share one
+dataset. The scored requests are case_36..case_643 (500) and the sample requests are case_01..case_637
+(37); they never overlap in case_id but draw on the same scope, delivery, report, limit, comparison
+and segment tables. Loading only the scored set meant CaseContext("case_01") raised KeyError, which
+is correct behaviour but blocks the Step 5 golden check that must run against the 37 samples. Fixed
+by parameterising load_store with the requests file and adding load_sample_store(). Documented in
+docs/02-repository-audit.md section 2.4.
+
+Finding 2, a docs ambiguity: 62 outcome rows carry settles_on across 61 cases, but only 31 scored
+cases are STILL pending at their own cutoff. The other 30 have a reconciled sibling row already
+visible (for example case_43: a "Qualification review still open" row settles 2026-03-23 while the
+reconciled row is reported 2026-03-24, inside the 2026-03-24 cutoff). docs/02 quoted "61 pending"
+where it meant "61 cases contain a settles_on row at all". Corrected, and the test now asserts 31
+still-pending plus 62 rows total.
+
+Three test assertions were wrong and were fixed rather than the working code: a KeyError test used a
+sample id against the scored store; a pending-outcome count asserted 61 against a correct method
+returning 31; and a graph-shape test expected 2 ads where the catalog holds 8 campaign ads plus 1
+peer ad (Dunkin').
+
+Actions:
+- created code/lib/evidence.py with EvidenceStore (indexes all 8 tables in one pass), CaseContext
+  (as_of-aware per-case view), and frozen facts: Request, Brief, Scope, Ad, Delivery, OutcomeFact,
+  SecondaryFact, Limit, Segment, ArmComparison, MediaRef, ScopeSplit
+- applied the cutoff to outcomes, secondary reports, and video segments at read time; dropped rows
+  are exposed only via future_outcome_ids(), future_secondary_ids(), future_segment_ids(),
+  future_report_ids()
+- exposed pending rows as first-class facts with None values, so the decision core must handle them
+  rather than silently seeing a settled value
+- added limits() filtered by reported_on <= as_of, with a note that effective_on force-checking
+  belongs to the caps layer in Step 4
+- added comparisons() filtered by the comparison's reported_on, plus arm_of() for delivery-to-arm
+  resolution
+- added peer() to resolve a peer delivery extract without ever exposing it for funding
+- added parse_brief() and a 30-campaign brief index
+- parameterised load_store(dataset_dir, requests_file) and added load_sample_store()
+- wrote code/tests/test_evidence.py with 50 tests across 8 classes
+- corrected docs/02-repository-audit.md (the 61 vs 31 pending ambiguity, and the two-universe note)
+- marked Step 0 and Step 1 complete in steps.md
+
+Evidence:
+- py -m unittest discover -s tests -> Ran 74 tests, OK (24 smoke + 50 evidence)
+- leak tests: Ran 13 tests, OK, covering the case_01 delivery_04 leak, the as_of flip across the
+  settlement date, the case_43 visible-settled-row case, and the future-ids-are-only-ids invariant
+- ownership tests: sqlite3 import and sqlite3.connect both appear only in evidence.py, by AST scan
+- measured populations reproduce: 53 cases with a post-cutoff outcome row, 11 with a post-cutoff
+  secondary row, 31 still pending on an outcome, 12 pending on a secondary, 142 with a limit not yet
+  effective, 74 with a limit not yet reported
+- table shapes reproduce: 500 scored requests, 37 sample requests, 1239 scopes (726 eligible, 468
+  ineligible, 45 peer/catalog), 98 comparisons all with exactly 2 arms, 14 with a multi-delivery arm,
+  792 limit rows over 424 pairs with 174 three-row ladders, 62 pending outcome rows
+
+Context:
+tool=opencode
+model=Auto (provider: weave, model id: auto)
+Branch main, no worktree, no parent agent. Awaiting user approval and commit of Steps 0 and 1 before
+starting Step 2 (time and definition semantics: supersede snapshots, the measurement_definition
+classifier, and the status contract). Files added this step: code/lib/evidence.py (about 900 lines),
+code/tests/test_evidence.py (about 560 lines). Docs touched: docs/02-repository-audit.md, steps.md.
