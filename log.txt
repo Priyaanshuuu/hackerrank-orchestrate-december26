@@ -215,3 +215,60 @@ Branch main, no worktree, no parent agent. Key corrections recorded: AB arm coun
 the largest error source (121/500). Repository state: docs/ now has 19 files, log.txt updated,
 code/ still empty stubs, no output.csv, no .gitignore. Next step is Phase 0 and the baseline build
 via the brief in docs/18-build-brief.md.
+
+## [2026-12-13T11:09:18+05:30] Step 0 - scaffold and guardrails
+
+User Prompt:
+"start the step 0"
+
+Agent Response Summary:
+Executed Step 0 of steps.md. Created the .gitignore, the code/lib package with config.py, the
+argparse entry point at code/main.py (replacing the empty stub), requirements.txt (deliberately
+empty, stdlib only), and the test package. Wrote 24 smoke tests covering configuration constants,
+the presence of all kickoff inputs, CLI parsing, subprocess execution, gitignore coverage, and a
+guard against tracked credential files.
+
+All 24 tests pass. The exit criteria were verified by hand: --help exits 0, the default run and
+--limit 1 exit 0, all 8 SQLite sources plus the briefs and media directories resolve, and git
+check-ignore confirms output.csv, code.zip, chat_transcript.zip, agent-trace.zip,
+submission-stage/, code/traces/ and code/cache/ are ignored.
+
+One test was wrong on first run and was corrected: test_main_rejects_bad_limit expected main() to
+raise SystemExit, but main() returns exit code 2 by design. The test was fixed to assert the return
+value rather than change working code.
+
+Environment note: the `python` alias resolves inconsistently between shells on this machine and
+sometimes hits the Microsoft Store stub. `py` resolves to the real CPython 3.14 install, so all
+commands in this project are documented with `py` on Windows and `python3` elsewhere.
+
+Actions:
+- created .gitignore covering generated submissions, agent runtime output, Python caches, virtual
+  environments, secrets, editors, and scratch files
+- created code/lib/__init__.py (package docstring describing the layer map)
+- created code/lib/config.py (dataset paths, the 8 output columns, 500-row expectation, the five
+  fixed status strings, the definition classes, objectives, operators, rounding rules, model ids
+  with $0 pricing, and a run id)
+- replaced the empty code/main.py with the argparse skeleton (--limit, --resume, --out, --no-llm,
+  --requests, --quiet) plus input validation and a run-plan summary
+- created code/requirements.txt documenting the stdlib-only choice and the two optional binaries
+- created code/tests/__init__.py and code/tests/test_smoke.py (24 tests)
+- ran py -m unittest discover -s code/tests -> OK, 24 tests
+- ran the four CLI checks and git check-ignore verification
+
+Evidence:
+- test suite: Ran 24 tests, OK, exit 0
+- py code/main.py --help -> exit 0
+- py code/main.py --limit 1 -> exit 0, printed the resolved run plan
+- git check-ignore -v -> output.csv, code.zip, chat_transcript.zip, agent-trace.zip,
+  submission-stage/, code/traces/, code/cache/ all matched
+- git status --short -> only .gitignore, code/lib/, code/requirements.txt, code/tests/, and the
+  modified code/main.py; no generated artifacts present
+
+Context:
+tool=opencode
+model=Auto (provider: weave, model id: auto)
+Branch main, no worktree, no parent agent. Time at step start: 2026-12-13 11:09 IST Sunday, about
+7 hours before the stated 6:00 PM IST submission cutoff. Awaiting user approval and commit of
+Step 0 before starting Step 1 (evidence layer with CaseContext and the cutoff leak tests).
+Files added: .gitignore, code/lib/__init__.py, code/lib/config.py, code/main.py, code/requirements.txt,
+code/tests/__init__.py, code/tests/test_smoke.py.

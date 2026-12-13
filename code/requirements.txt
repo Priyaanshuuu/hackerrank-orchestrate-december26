@@ -1,0 +1,11 @@
+# Runtime dependencies for the Orchestrate agent.
+#
+# Deliberately empty: the agent uses only the Python standard library
+# (sqlite3, csv, json, decimal, argparse, unittest). This keeps `code.zip`
+# installable-free so a grader can reproduce output.csv with no network access
+# and no dependency resolution.
+#
+# Optional extras, only needed if the multimodal layer is enabled:
+#   ffmpeg / ffprobe   -> system binaries on PATH (video segment bounds)
+#   pillow             -> image decode for the vision step
+# Neither is required for the deterministic path.
