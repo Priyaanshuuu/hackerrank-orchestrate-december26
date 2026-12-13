@@ -422,3 +422,72 @@ before starting Step 3 (the metric math library: cost_per_outcome, rate, meets w
 equality, cap_of, stress, per_hundred, cta_per_100, max_tolerable, cushion_points, shortfall,
 project_floor). Files added this step: code/lib/semantics.py (239 lines),
 code/tests/test_semantics.py (357 lines). Files modified: code/lib/config.py, steps.md.
+
+## [2026-12-13T12:40:00+05:30] Step 3 - metric math library
+
+User Prompt:
+"keep all the things as we had planned we will just accelerate. Start the next step"
+
+Agent Response Summary:
+Built code/lib/calc.py: every number that reaches output.csv, as pure functions with no I/O, no
+model calls and no state. 79 unit tests, then validated the whole library against the gold samples
+by recomputing every metric row independently of the allocator.
+
+FOUND A REAL BUG. The first draft of net_value() computed outcomes * unit_value minus incentive,
+and omitted the observed ad spend. Validating against the 37 samples showed 16 mismatches, all in
+case_12 (Barnes & Noble, net_value, stated value $26) and case_27 (Bose, net_value, stated value
+$42). The pattern was exact: gold = outcomes * unit_value - spend. For case_12, 19 retained orders
+at $26 with $58 of spend gives 494 - 58 = 436, which is exactly the value the sample reports. The
+formula is now outcomes * unit_value - incentive * outcomes - spend_usd, and it is documented in
+the docstring with the arithmetic that proved it.
+
+The deducation matters for the objective too: for net_value the ranking ratio is net contribution
+per dollar of observed spend, which case_12 uses to book Midwest ahead of Northeast. With the wrong
+formula both the value and the ordering would have been wrong.
+
+Independent validation result after the fix: 270 of 270 gold primary values reproduced, 206 of 206
+gold secondary values reproduced, 0 status mismatches, 0 secondary mismatches. The validation
+script pooled outcomes through semantics.supersede (latest visible trusted revision), pooled
+secondary facts the same way, and used calc.py for every figure, so it exercises Steps 1-3 together.
+
+One test error was found and fixed in the test, not the code: test_stress_case_08 misread the
+signature of stress(), which ADDS delta to the numerator. stress(1, 16, delta=1) is the stressed
+2/16 = 12.5%, not the baseline. The test now asserts the baseline via rate(1,16) and the stressed
+value via stress(1,16,delta=1), and a second test pins that the denominator is held fixed.
+
+Also noted an environmental trap: invoking unittest from inside code/ with the tests directory on
+the path picks up four phantom tests from generated __pycache__ entries. The documented command runs
+from the repository root, and that is the one recorded in the README.
+
+Actions:
+- created code/lib/calc.py (380 lines): Metric result carrier; cost_per_outcome, net_value (with the
+  corrected spend deduction), net_value_per_dollar, confirm_count; rate, meets, rate_from_reports,
+  summarise_rate; cap_of, min_evidence_met; max_tolerable, cushion_points, stress, per_hundred,
+  per_dollar, cta_per_100, shortfall, test_cost, fits_budget, project_floor, reconcile
+- enforced the null vs zero contract: pending (not settled) and unavailable (no usable evidence)
+  are distinct from a measured zero, and meets() returns None rather than True for a missing value
+- enforced boundary equality in meets(): a value exactly at the limit passes, both for <= ceilings
+  and >= floors, with case_25's 94.0 against a >= 94 floor as the pinned example
+- created code/tests/test_calc.py (313 lines, 79 tests) with every expected value hand-computed from
+  a specific database row or taken from a worked sample
+- validated the library against the gold set with a temporary script outside the repository, then
+  deleted it
+- marked Step 3 complete in steps.md
+
+Evidence:
+- py -m unittest discover -s code/tests -> Ran 187 tests, OK (24 smoke + 50 evidence + 34 semantics
+  + 79 calc)
+- independent gold recomputation: primary_ok 270, primary_bad 0, secondary_ok 206, secondary_bad 0,
+  status mismatches 0
+- net_value verified: case_12 (19, $26, spend $58) -> 436.0 ; case_27 (19, $42, spend $71) -> 727.0
+- cap_of verified: (70, 55) -> 55 ; (110, None) -> 110 ; (100, 0) -> 0 ; (None, 55) -> 0
+- meets verified: (94.0, >=, 94.0) True ; (92.0, >=, 94.0) False ; (8.0, <=, 8.0) True
+
+Context:
+tool=opencode
+model=Auto (provider: weave, model id: auto)
+Branch main, no worktree, no parent agent. Awaiting user approval and commit of Steps 0 through 3
+before starting Step 4 (caps, eligibility and candidate assembly: effective_cap using the latest
+effective_on limit, the eligibility gate, and the candidate set for case_01 which must yield exactly
+4 candidates). Files added this step: code/lib/calc.py (380 lines), code/tests/test_calc.py (313
+lines). Files modified: steps.md.

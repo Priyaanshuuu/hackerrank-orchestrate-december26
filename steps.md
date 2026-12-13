@@ -41,7 +41,7 @@ Say **"bundle 1–4"** and I will merge steps. The bundle groups below are safe:
 | 0 | Scaffold and guardrails | ✅ | `main.py` runs, artifacts ignored |
 | 1 | Evidence layer | ✅ | Leak tests pass |
 | 2 | Time and definition semantics | ✅ | Supersede + placeholder tests pass |
-| 3 | Metric math library | ☐ | Unit tests pass |
+| 3 | Metric math library | ✅ | 270/270 gold rows recomputed |
 | 4 | Caps, eligibility, candidate assembly | ☐ | `case_01` reproduces 4 candidates |
 | 5 | **Baseline allocator** | ☐ | **37/37 exact match** ⭐ |
 | 6 | Validator, writer, deterministic 500 run | ☐ | 500 valid rows, no LLM |
@@ -236,6 +236,10 @@ def test_cta_per_100_case_34():        # selector 29/549 == 5.28 ; opening 7/980
 ```
 
 **Exit criteria:** all boundary tests pass, in particular `>=` equality and `<=` equality.
+
+**Result:** 79 tests pass. An independent recomputation of all 276 gold metric rows
+(270 with a primary value, 206 with a secondary value) reproduced **every** value and status.
+The net_value formula was wrong in the first draft and was corrected — see the step log.
 
 **Depends on:** Step 1.
 **Est. time:** ~2 h.
