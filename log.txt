@@ -491,3 +491,86 @@ before starting Step 4 (caps, eligibility and candidate assembly: effective_cap 
 effective_on limit, the eligibility gate, and the candidate set for case_01 which must yield exactly
 4 candidates). Files added this step: code/lib/calc.py (380 lines), code/tests/test_calc.py (313
 lines). Files modified: steps.md.
+
+## [2026-12-13T13:20:00+05:30] Step 4 - caps, eligibility, candidate assembly
+
+User Prompt:
+"start the step 4"
+
+Agent Response Summary:
+Built code/lib/policy.py: cap resolution from the limit revision ladder, the eligibility gate, the
+value gates, and candidate assembly with per-candidate metric pooling. 49 tests; the full suite is
+now 239. The session was interrupted mid-step by a network error and resumed without losing work.
+
+THREE CAP SHAPES EXIST IN THE SCORED SET THAT THE 37 SAMPLES NEVER EXERCISE. Each would corrupt
+allocations if mishandled, and none is visible to a 37/37 check.
+
+Shape 1, eligible scope with a NULL cap supplied by an ad limit (62 scored scopes). The schema only
+ties NULL max_spend_usd to a NULL case_id; it does not mean ineligible. 726 eligible scopes split
+into 617 with a positive cap, 80 with NULL, and 29 with 0. Of the 80 NULL-cap scopes, 62 carry an
+ad_limits row that supplies the ceiling. My first draft of cap_of() returned 0 for a NULL scope cap,
+which would have silently dropped all 62. Corrected: a NULL scope cap means the scope states no
+ceiling of its own, so an ad limit supplies it. This partially revises a Step 3 test that asserted
+cap_of(None, 55) == 0; that assertion encoded the bug.
+
+Shape 2, ladders shaped positive -> ZERO -> positive (17 scored cases). Measured all 424 ladders by
+their positive/zero sequence: P 226, P->P->P 157, P->P 20, P->0->P 17, 0 4. The 17 reopen ladders
+temporarily close a placement and then re-release it. scope_883/ad_41 is the example: $160 from
+2026-03-19, $0 from 2026-03-24 with reason "Availability is local and cannot be transferred", $160
+again from 2026-03-29. The latest in-force row governs even when it is zero; falling back to the
+earlier positive value would fund a placement the client had closed.
+
+Shape 3, eligible scope with a NULL cap and no ad limit (18 scored scopes). No ceiling exists to
+reconcile a budget against, so the placement is blocked. This is a judgment call, documented rather
+than assumed.
+
+Also established a rule the samples DO pin: eligible scopes with a zero cap still produce candidates
+and appear in decision_metrics_json, because the client is shown why a placement was closed. Nine of
+the 37 samples do this (case_03, case_04, case_08, case_15, case_19, case_23, case_25, case_29,
+case_34). They are never funded: apply_gates() rejects them and the allocator cannot place money
+against a zero ceiling.
+
+One real code bug was fixed during the step: GateResult declared may_fund without a default, so
+constructing a Candidate raised TypeError under slots=True. Given a default, matching the other
+fields.
+
+Two test assumptions were wrong and were fixed in the tests, not the code. First, a test asserted
+that no candidate may have a non-positive cap; the gold data contradicts that, and the test now
+asserts that zero-cap candidates exist but are never fundable. Second, a test asserted that the
+sample store contains no NULL-cap eligible scope; in fact the store indexes all 1239 scopes
+regardless of which requests file is loaded, so the test now filters by the sample request ids.
+
+Actions:
+- created code/lib/policy.py (563 lines): CapResolution with effective_source provenance;
+  resolve_limits() ordering by latest effective_on; resolve_cap() with the six-case precedence;
+  Eligibility and check_eligibility(); GateResult, Candidate, apply_gates(); _pool_outcomes() and
+  _pool_secondary() which supersede revisions and detect pending members; _primary_for() for the
+  three objectives; build_candidates() with an include_blocked switch; is_comparable_peer()
+- corrected calc.cap_of() so a NULL scope cap defers to the ad limit
+- wrote code/tests/test_candidates.py (521 lines, 49 tests) covering the case_01 candidate set, the
+  limit ladder at four cutoffs, all three novel cap shapes, minimum evidence, secondary pooling,
+  peer comparability, and guards that policy.py touches neither sqlite nor the network
+- updated docs/15-time-and-definition-model.md with the ladder shape table and the NULL-cap rule
+- marked Step 4 complete in steps.md
+
+Evidence:
+- py -m unittest discover -s code/tests -> Ran 239 tests, OK (24 smoke + 50 evidence + 34 semantics
+  + 79 calc + 49 candidates)
+- case_01 yields exactly 4 candidates: ad_12/scope_110 cap 55 via ad-limit_01, ad_13/scope_110 cap
+  70, ad_12/scope_29 cap 110, ad_13/scope_29 cap 110
+- only ad_12/scope_110 and ad_13/scope_29 pass the gate, matching the worked plan
+- limit ladder at four cutoffs: 2026-07-09 -> provisional, 2026-07-12 -> still provisional,
+  2026-07-14 -> updated ("cannot be transferred"), 2026-07-19 -> next release
+- cap shapes pinned by test: 726 eligible = 617 positive + 80 NULL + 29 zero; 424 ladders =
+  P 226 + P->P->P 157 + P->P 20 + P->0->P 17 + 0 4
+- scope_883/ad_41: 160 at 2026-03-19, 0 at 2026-03-24, 160 at 2026-03-29
+- policy.py contains no sqlite3, requests, urllib, httpx or socket reference
+
+Context:
+tool=opencode
+model=Auto (provider: weave, model id: auto)
+Branch main, no worktree, no parent agent. Awaiting user approval and commit of Steps 0 through 4
+before starting Step 5, the baseline allocator, which is the gate for the whole project: it must
+reproduce all 37 sample allocations and unallocated amounts exactly. Files added this step:
+code/lib/policy.py (563 lines), code/tests/test_candidates.py (521 lines). Files modified:
+code/lib/calc.py, code/tests/test_calc.py, docs/15-time-and-definition-model.md, steps.md.

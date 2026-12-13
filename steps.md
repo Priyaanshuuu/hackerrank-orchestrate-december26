@@ -42,7 +42,7 @@ Say **"bundle 1–4"** and I will merge steps. The bundle groups below are safe:
 | 1 | Evidence layer | ✅ | Leak tests pass |
 | 2 | Time and definition semantics | ✅ | Supersede + placeholder tests pass |
 | 3 | Metric math library | ✅ | 270/270 gold rows recomputed |
-| 4 | Caps, eligibility, candidate assembly | ☐ | `case_01` reproduces 4 candidates |
+| 4 | Caps, eligibility, candidate assembly | ✅ | `case_01` → 4 candidates; cap shapes pinned |
 | 5 | **Baseline allocator** | ☐ | **37/37 exact match** ⭐ |
 | 6 | Validator, writer, deterministic 500 run | ☐ | 500 valid rows, no LLM |
 | 7 | LLM plumbing and `AskSpec` | ☐ | 329 specs, all IDs valid |
@@ -283,6 +283,18 @@ def test_no_llm_in_this_layer(): ...
 
 **Exit criteria:** `case_01` yields exactly 4 candidates with the correct caps; the limit ladder picks
 the right revision at three different `as_of` values.
+
+**Result:** 49 tests pass; the full suite is 239. Three cap shapes were found in the scored set that
+the 37 samples never exercise, each of which would corrupt allocations if mishandled:
+
+| Shape | Scored cases | Wrong behaviour if mishandled |
+| --- | --- | --- |
+| Eligible scope with a **NULL** cap supplied by an ad limit | 62 | Dropped as "capped at zero" |
+| Ladder `positive -> ZERO -> positive` (temporary closure) | 17 | Funded at the stale positive value |
+| Eligible scope with a **NULL** cap and no ad limit (blocked) | 18 | Funded against an undefined ceiling |
+
+Also established: **eligible scopes with a zero cap still produce candidates** and appear in
+`decision_metrics_json` (9 of 37 samples do this) but are never fundable.
 
 **Depends on:** Steps 2, 3.
 **Est. time:** ~2 h.

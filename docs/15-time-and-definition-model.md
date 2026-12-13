@@ -166,6 +166,41 @@ Reason-text vocabulary `[verified]`: `signed` 288, `provisional` 102, `approval`
 the future is not yet in force even though it exists. A row whose `reported_on` is after `as_of` was
 not known at decision time.
 
+### Ladder shapes `[verified]`
+
+424 ladders, measured by the sequence of positive vs zero ceilings:
+
+| Shape | Ladders | Meaning |
+| --- | --- | --- |
+| `P` | 226 | one revision only |
+| `P->P->P` | 157 | provisional → updated → next release |
+| `P->P` | 20 | two revisions |
+| **`P->0->P`** | **17** | **temporarily closed, then re-released** |
+| `0` | 4 | a standing hard stop |
+
+The `P->0->P` shape is the important one: the placement is **blocked** during the closure and
+re-opens later. `scope_883 / ad_41` is the example — `$160` from 2026-03-19, `$0` from 2026-03-24
+(*"Availability is local and cannot be transferred"*), `$160` again from 2026-03-29.
+
+**The latest in-force row governs, even when it is zero.** Falling back to the earlier positive
+value would fund a placement the client had explicitly closed. 17 scored cases hit this state at
+their `as_of`; **no sample case does**, so it is invisible to a 37/37 check and needs its own test.
+
+### A NULL scope cap is not a block `[verified]`
+
+80 eligible scopes carry `max_spend_usd = NULL`, 29 carry `0`, and 617 carry a positive cap. Of the
+80 NULL-cap scopes, **62 have an `ad_limits` row that supplies the ceiling** and 18 have neither.
+
+The schema only ties `NULL` to a `NULL case_id`; it does **not** mean "ineligible". So:
+
+- `NULL` scope cap **with** an ad limit → the ad limit is the ceiling (62 scored scopes)
+- `NULL` scope cap **without** an ad limit → no ceiling exists, so the placement cannot be spent
+  against and is blocked (18 scored scopes)
+- scope cap `0` → a closed placement, blocked regardless of any ad limit
+
+Reading `NULL` as zero would silently drop 62 placements. No sample case has this shape, so — like
+the `P->0->P` ladder — it needs its own test rather than relying on the gold set.
+
 **Constraint-in-prose rule:** `reason` is a constraint, not a comment. `"Availability is local and
 cannot be transferred"`, `"The creative names the other market's parlour"`, and `"Approved local
 backup capacity"` all change what is bookable. The reason must be carried into the rationale and the

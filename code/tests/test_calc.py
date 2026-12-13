@@ -215,8 +215,21 @@ class TestCapOf(unittest.TestCase):
         # ad-limit_02..04: "The creative names the other market's parlour."
         self.assertEqual(calc.cap_of(100.0, 0.0), 0.0)
 
-    def test_ineligible_scope_has_no_cap(self) -> None:
-        self.assertEqual(calc.cap_of(None, 55.0), 0.0)
+    def test_null_scope_cap_is_supplied_by_the_ad_limit(self) -> None:
+        # 62 eligible scopes carry a NULL max_spend_usd and rely on the ad limit.
+        # A NULL scope cap means "the scope states no ceiling of its own", not
+        # "blocked": treating it as zero would silently drop those placements.
+        self.assertEqual(calc.cap_of(None, 55.0), 55.0)
+
+    def test_null_on_both_sides_is_blocked(self) -> None:
+        self.assertEqual(calc.cap_of(None, None), 0.0)
+
+    def test_scope_cap_zero_still_blocks_even_with_an_ad_limit(self) -> None:
+        # A scope cap of 0 is a closed placement, not an unspecified one.
+        self.assertEqual(calc.cap_of(0.0, 55.0), 0.0)
+
+    def test_negative_scope_cap_blocks(self) -> None:
+        self.assertEqual(calc.cap_of(-5.0, 55.0), 0.0)
 
     def test_zero_scope_cap_blocks(self) -> None:
         # case_25 scope_53 has max_spend_usd 0.0 while eligible

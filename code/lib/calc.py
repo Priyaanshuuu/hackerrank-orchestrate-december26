@@ -290,20 +290,28 @@ def cap_of(
 ) -> float:
     """The binding ceiling for a placement, as `min(scope cap, ad limit)`.
 
-    Rules:
-      * an ineligible scope has no cap (None) -> 0
-      * an ad limit of 0 is a hard stop -> 0
-      * when both exist, the smaller binds
-      * a scope cap alone is sufficient when no ad limit exists
+    Rules, in order:
+      * a scope cap of 0 (or less) is a closed placement  -> 0
+      * an ad limit of 0 (or less) is a hard stop         -> 0
+      * **a NULL scope cap means the scope states no ceiling of its own**, so an
+        ad limit, when present, supplies it -> that ad limit
+      * when both are positive, the smaller binds
+      * NULL on both sides means no ceiling is defined    -> 0
+
+    The NULL rule matters: 80 eligible scopes carry a NULL `max_spend_usd`, and
+    62 of them are only spendable because an `ad_limits` row supplies the cap.
+    Treating a NULL scope cap as zero would silently drop those placements.
     """
+    if scope_cap is not None and scope_cap <= 0:
+        return 0.0
+    if ad_limit is not None and ad_limit <= 0:
+        return 0.0
+    if scope_cap is None and ad_limit is None:
+        return 0.0
     if scope_cap is None:
-        return 0.0
-    if scope_cap <= 0:
-        return 0.0
+        return float(ad_limit)  # type: ignore[arg-type]
     if ad_limit is None:
         return float(scope_cap)
-    if ad_limit <= 0:
-        return 0.0
     return float(min(scope_cap, ad_limit))
 
 
