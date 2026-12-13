@@ -345,3 +345,80 @@ Branch main, no worktree, no parent agent. Awaiting user approval and commit of 
 starting Step 2 (time and definition semantics: supersede snapshots, the measurement_definition
 classifier, and the status contract). Files added this step: code/lib/evidence.py (about 900 lines),
 code/tests/test_evidence.py (about 560 lines). Docs touched: docs/02-repository-audit.md, steps.md.
+
+## [2026-12-13T12:10:00+05:30] Step 2 - time and definition semantics
+
+User Prompt:
+"okay so the deadline is at 6 but no issue we will cover that thing so no issue we will make the
+work past but WILL NOT COMPROMISE THE THING WITH ANYTHING so keep this in mind"
+
+Agent Response Summary:
+Treated that as the quality bar: all 16 steps, no shortcuts, accept running past the 6:00 PM
+submission window. Flagged once that a hard platform close would make late work unsubmittable, then
+continued the step.
+
+Before writing code, probed the data to settle the supersede rule rather than assume it. Three
+probes, all deleted afterwards.
+
+Finding 1, the classifier's real partition. Classified all 522 non-null measurement_definition rows:
+DROP 77 (20 dashboard placeholders, 23 legacy/operational dashboard, 34 planning-deck attributions),
+PARTIAL 19, PENDING 62, AUTHORITATIVE 171 (49 signed review + 122 reconciliation), PEER 28, PLAIN
+4214. The original docs/15 table understated the drop population because it did not separate the
+"operational dashboard export" and "old dashboard engagement rate" wording.
+
+Finding 2, the supersede rule is NOT validated by the samples. Tested three candidate rules against
+all 266 gold metric rows: latest-any, latest-trusted, and earliest-trusted each score 266/266. So the
+37 sample cases never exercise the rule at all, and the reported 37/37 baseline says nothing about
+it. Measured where it actually matters: exactly 2 SCORED cases diverge (case_164 and case_323, both
+campaign_01/case_as_of 2026-01-29), where a dashboard export row (count 27) is newer than the signed
+revision (counts 23 and 13). Chose latest-visible-trusted, which is defensible from the definitions
+themselves: each dropped row's own text says another record controls, and the signed rows say they
+replace the cumulative snapshot. This is a judgment call on unauditable data and is documented as
+such.
+
+Finding 3, delivery_649 is a trap for "latest wins". It carries outcome-report_1354 (count 90,
+reported 2026-09-14) and outcome-report_5217 (count 83, reported 2026-09-25, "Signed return
+reconciliation. Seven of the 90 originally credited orders were returned..."). Latest-wins yields 83;
+the signs imply 90 - 7 = 83, so both routes agree here, which is worth a test but is not independent
+evidence.
+
+Also corrected the config measurement-definition constants: the first draft listed "plain 165" from
+the earlier partial probe and omitted DEF_LEGACY_DASHBOARD. The measured, complete partition is now
+in config.
+
+Actions:
+- created code/lib/semantics.py: classify_definition() with an ordered rule table and precedence
+  (placeholder beats reconciliation), Classified dataclass, drop_reason(), is_trusted(),
+  status_for_treatment(), supersede() over any (delivery,event) or (delivery,metric) key,
+  latest_trusted(), resolve_series(), and treatment_counts()
+- extended code/lib/config.py with DEF_LEGACY_DASHBOARD, the treatment vocabulary
+  (DROP/PARTIAL/PENDING/AUTHORITATIVE/PEER/PLAIN), DEFINITION_TREATMENT, TRUSTED_TREATMENTS, and the
+  measured per-class counts as a comment
+- wrote code/tests/test_semantics.py with 34 tests: 16 classification cases, measured treatment and
+  class splits that must sum to 4571, supersede tests for delivery_1061, delivery_923, delivery_828,
+  and the secondary series, plus the two-divergent-scored-cases assertion
+- corrected docs/02-repository-audit.md earlier in the session for the 61-vs-31 pending ambiguity
+- marked Step 2 complete in steps.md
+
+Evidence:
+- py -m unittest discover -s tests -> Ran 108 tests, OK (24 smoke + 50 evidence + 34 semantics)
+- measured split pinned by test: DROP 77, PARTIAL 19, PENDING 62, AUTHORITATIVE 171, PEER 28, PLAIN
+  4214, summing to 4571
+- class split pinned by test: placeholder 20, legacy_dashboard 23, planning_deck 34, partial_window
+  19, review_open 62, signed_supersede 49, reconciliation 122, peer_dashboard 28, plain 4214
+- delivery_1061 -> outcome-report_2200 (count 13), delivery_923 -> outcome-report_1882 (count 13) at
+  as_of 2026-01-30, delivery_923 -> outcome-report_1879 (count 23) at as_of 2026-01-26
+- delivery_828's dashboard_display_count placeholder (count 0) is never selected
+- exactly 2 scored cases diverge; 0 sample cases diverge
+
+One test error was found and fixed in the test, not the code: the first draft asserted 4221 plain
+rows; the correct arithmetic is 4571 - 357 = 4214.
+
+Context:
+tool=opencode
+model=Auto (provider: weave, model id: auto)
+Branch main, no worktree, no parent agent. Awaiting user approval and commit of Steps 0, 1 and 2
+before starting Step 3 (the metric math library: cost_per_outcome, rate, meets with boundary
+equality, cap_of, stress, per_hundred, cta_per_100, max_tolerable, cushion_points, shortfall,
+project_floor). Files added this step: code/lib/semantics.py (239 lines),
+code/tests/test_semantics.py (357 lines). Files modified: code/lib/config.py, steps.md.

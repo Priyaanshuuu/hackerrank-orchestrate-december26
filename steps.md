@@ -40,7 +40,7 @@ Say **"bundle 1–4"** and I will merge steps. The bundle groups below are safe:
 | --- | --- | --- | --- |
 | 0 | Scaffold and guardrails | ✅ | `main.py` runs, artifacts ignored |
 | 1 | Evidence layer | ✅ | Leak tests pass |
-| 2 | Time and definition semantics | ☐ | Supersede + placeholder tests pass |
+| 2 | Time and definition semantics | ✅ | Supersede + placeholder tests pass |
 | 3 | Metric math library | ☐ | Unit tests pass |
 | 4 | Caps, eligibility, candidate assembly | ☐ | `case_01` reproduces 4 candidates |
 | 5 | **Baseline allocator** | ☐ | **37/37 exact match** ⭐ |

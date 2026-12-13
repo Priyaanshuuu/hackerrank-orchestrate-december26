@@ -85,14 +85,64 @@ ALL_STATUSES: frozenset[str] = frozenset(
 )
 
 # Measurement-definition classes produced by code/lib/semantics.py.
+# Measured counts over the 522 non-null definitions (see docs/15 section 15.4):
+#   placeholder 20 | legacy_dashboard 23 | planning_deck 34 | partial_window 19
+#   review_open 62 | signed_supersede 49 | reconciliation 122 | peer_dashboard 28
+#   plain 165
 DEF_PLACEHOLDER = "placeholder"
-DEF_REVIEW_OPEN = "review_open"
-DEF_PARTIAL_WINDOW = "partial_window"
+DEF_LEGACY_DASHBOARD = "legacy_dashboard"
 DEF_PLANNING_DECK = "planning_deck"
+DEF_PARTIAL_WINDOW = "partial_window"
+DEF_REVIEW_OPEN = "review_open"
 DEF_SIGNED_SUPERSEDE = "signed_supersede"
 DEF_RECONCILIATION = "reconciliation"
 DEF_PEER_DASHBOARD = "peer_dashboard"
 DEF_PLAIN = "plain"
+
+ALL_DEFINITION_CLASSES: frozenset[str] = frozenset(
+    {
+        DEF_PLACEHOLDER,
+        DEF_LEGACY_DASHBOARD,
+        DEF_PLANNING_DECK,
+        DEF_PARTIAL_WINDOW,
+        DEF_REVIEW_OPEN,
+        DEF_SIGNED_SUPERSEDE,
+        DEF_RECONCILIATION,
+        DEF_PEER_DASHBOARD,
+        DEF_PLAIN,
+    }
+)
+
+# How a definition class is treated when resolving a value.
+#   DROP          -> the row carries no usable qualifying value
+#   PARTIAL       -> usable, but the observation window is incomplete
+#   PENDING       -> the cohort has not been qualified yet; no value
+#   AUTHORITATIVE -> a signed/ reconciled figure; the value of record
+#   PEER          -> peer-exercise context; never the client's own metric
+#   PLAIN         -> an ordinary definition; usable
+TREAT_DROP = "DROP"
+TREAT_PARTIAL = "PARTIAL"
+TREAT_PENDING = "PENDING"
+TREAT_AUTHORITATIVE = "AUTHORITATIVE"
+TREAT_PEER = "PEER"
+TREAT_PLAIN = "PLAIN"
+
+DEFINITION_TREATMENT: dict[str, str] = {
+    DEF_PLACEHOLDER: TREAT_DROP,
+    DEF_LEGACY_DASHBOARD: TREAT_DROP,
+    DEF_PLANNING_DECK: TREAT_DROP,
+    DEF_PARTIAL_WINDOW: TREAT_PARTIAL,
+    DEF_REVIEW_OPEN: TREAT_PENDING,
+    DEF_SIGNED_SUPERSEDE: TREAT_AUTHORITATIVE,
+    DEF_RECONCILIATION: TREAT_AUTHORITATIVE,
+    DEF_PEER_DASHBOARD: TREAT_PEER,
+    DEF_PLAIN: TREAT_PLAIN,
+}
+
+# Treatments that may supply a qualifying value.
+TRUSTED_TREATMENTS: frozenset[str] = frozenset(
+    {TREAT_AUTHORITATIVE, TREAT_PLAIN}
+)
 
 # ---------------------------------------------------------------------------
 # Objectives and operators
